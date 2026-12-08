@@ -605,11 +605,12 @@ class RLOOTrainer(_BaseTrainer):
         self.num_generations = args.num_generations
         self.num_generations_eval = args.num_generations_eval or self.num_generations
         self.chat_template_kwargs = args.chat_template_kwargs or {}
-        self.temperature = args.temperature
-        self.top_p = args.top_p
-        self.top_k = args.top_k
-        self.min_p = args.min_p
-        self.repetition_penalty = args.repetition_penalty
+        generation_kwargs = args.generation_kwargs or {}
+        self.temperature = generation_kwargs.get("temperature", args.temperature)
+        self.top_p = generation_kwargs.get("top_p", args.top_p)
+        self.top_k = generation_kwargs.get("top_k", args.top_k)
+        self.min_p = generation_kwargs.get("min_p", args.min_p)
+        self.repetition_penalty = generation_kwargs.get("repetition_penalty", args.repetition_penalty)
         self.use_transformers_continuous_batching = args.use_transformers_continuous_batching
         if self.use_transformers_continuous_batching:
             if not Version(transformers.__version__) >= Version("5.8.0"):

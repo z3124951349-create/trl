@@ -855,11 +855,12 @@ class GRPOTrainer(_BaseTrainer):
         )
         self.num_generations_eval = args.num_generations_eval or self.num_generations
         self.chat_template_kwargs = args.chat_template_kwargs or {}
-        self.temperature = args.temperature
-        self.top_p = args.top_p
-        self.top_k = args.top_k
-        self.min_p = args.min_p
-        self.repetition_penalty = args.repetition_penalty
+        generation_kwargs = args.generation_kwargs or {}
+        self.temperature = generation_kwargs.get("temperature", args.temperature)
+        self.top_p = generation_kwargs.get("top_p", args.top_p)
+        self.top_k = generation_kwargs.get("top_k", args.top_k)
+        self.min_p = generation_kwargs.get("min_p", args.min_p)
+        self.repetition_penalty = generation_kwargs.get("repetition_penalty", args.repetition_penalty)
         self.use_transformers_continuous_batching = args.use_transformers_continuous_batching
         if self.use_transformers_continuous_batching:
             if not Version(transformers.__version__) >= Version("5.8.0"):
@@ -1197,7 +1198,9 @@ class GRPOTrainer(_BaseTrainer):
 
         if self.use_vllm:
             # vLLM normalizes its log-probs over the top-k/top-p/min-p candidate set, so the trainer must too
-            filtered_sampling = self.top_p < 1.0 or self.top_k > 0 or (self.min_p or 0.0) > 0.0
+            filtered_sampling = (
+                self.top_p < 1.0 or (self.top_k is not None and self.top_k > 0) or (self.min_p or 0.0) > 0.0
+            )
             # In server mode, the server's `--return-sampling-mask` flag also decides, checked below
             return_sampling_mask = (
                 self.vllm_importance_sampling_correction

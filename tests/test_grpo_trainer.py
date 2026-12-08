@@ -2773,6 +2773,35 @@ class TestGRPOTrainer(TrlTestCase):
         with pytest.raises(ValueError, match="repetition_penalty"):
             GRPOConfig(output_dir=self.tmp_dir, use_vllm=True, report_to="none", repetition_penalty=1.2)
 
+    @pytest.mark.parametrize(
+        "generation_kwargs,expected_match",
+        [
+            ({"repetition_penalty": 1.2}, "repetition_penalty"),
+            ({"presence_penalty": 0.5}, "presence_penalty"),
+            ({"frequency_penalty": 0.3}, "frequency_penalty"),
+            ({"top_p": 0.9}, "top_k > 0"),
+            ({"min_p": 0.05}, "top_k > 0"),
+            ({"top_p": 0.9, "top_k": -1}, "top_k > 0"),
+            ({"structured_outputs": {"json": "{}"}}, "top_k > 0"),
+        ],
+    )
+    def test_vllm_generation_kwargs_enforces_importance_sampling_checks(self, generation_kwargs, expected_match):
+        with pytest.raises(ValueError, match=expected_match):
+            GRPOConfig(
+                output_dir=self.tmp_dir,
+                use_vllm=True,
+                report_to="none",
+                generation_kwargs=generation_kwargs,
+            )
+        cfg = GRPOConfig(
+            output_dir=self.tmp_dir,
+            use_vllm=True,
+            vllm_importance_sampling_correction=False,
+            report_to="none",
+            generation_kwargs=generation_kwargs,
+        )
+        assert not cfg.vllm_importance_sampling_correction
+
     @require_peft
     @require_vllm
     @require_torch_accelerator
